@@ -26,7 +26,7 @@ bl5kg completed, if this was a mistake reopen with `workingon reopen bl5kg`
 ## Usage (quick reference)
 
 ```shell
-workingon add [<title>]                       # Add TODO
+workingon add [--no-edit] [<title>]           # Add TODO
 workingon list|ls [--open|--completed|--all]  # List TODOs (default: --open)
 workingon show <id>                           # Show full TODO
 workingon complete <id>                       # Mark as completed
@@ -35,6 +35,8 @@ workingon edit <id>                           # Edit in $EDITOR
 workingon delete|rm <id>                      # Delete TODO
 workingon version|-v|--version                # Print version
 ```
+
+Use `workingon add --no-edit "Order batteries"` to save a TODO without opening your editor. This only affects the current command.
 
 ## Getting started
 

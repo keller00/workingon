@@ -41,6 +41,9 @@ enum Commands {
         /// title of the new TODO
         #[clap()]
         title: Option<String>,
+        /// save the TODO without opening the editor
+        #[clap(long)]
+        no_edit: bool,
         /// close the TODO right after creation
         #[clap(short, long, action)]
         complete: bool,
@@ -118,10 +121,17 @@ pub fn run_cli() {
         }
         Commands::Add {
             title,
+            no_edit,
             complete,
             due,
         } => {
-            add_todo(&mut crate::establish_connection(), title, complete, due);
+            add_todo_with_options(
+                &mut crate::establish_connection(),
+                title,
+                complete,
+                due,
+                no_edit,
+            );
         }
         Commands::List {
             all,
@@ -280,19 +290,31 @@ pub fn add_todo(
     complete_after_creation: bool,
     due: Option<String>,
 ) {
+    add_todo_with_options(conn, title, complete_after_creation, due, false);
+}
+
+fn add_todo_with_options(
+    conn: &mut SqliteConnection,
+    title: Option<String>,
+    complete_after_creation: bool,
+    due: Option<String>,
+    no_edit: bool,
+) {
     // TODO: There should be a way to supply body easily just like in `git commit -m ""`, but
     //  don't forget multiline messages with multiple -m's
     let title_str = match title {
         Some(t) => t,
         None => "<title>".to_string(),
     };
-    let p_buff = crate::get_todoeditmsg_file();
-    let fp = p_buff.as_path();
-    let (title, notes) = crate::create_temp_todo_file_open_and_then_read_remove_process(
-        fp,
-        title_str,
-        String::new(),
-    );
+    let (title, notes) = if no_edit {
+        (title_str, String::new())
+    } else {
+        crate::create_temp_todo_file_open_and_then_read_remove_process(
+            &crate::get_todoeditmsg_file(),
+            title_str,
+            String::new(),
+        )
+    };
     let new_todo = NewTodo {
         title: title.as_str(),
         notes: notes.as_str(),

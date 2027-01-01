@@ -115,6 +115,40 @@ fn test_add_todo_with_title() {
 }
 
 #[test]
+fn test_add_no_edit() {
+    let dir = TempDir::new("workingon_test").unwrap();
+    let edit_file = dir.path().join("TODO_EDITMSG");
+    std::fs::write(&edit_file, "unfinished notes").unwrap();
+
+    Command::cargo_bin("workingon")
+        .unwrap()
+        .env("WORKINGON_DATA_DIR", dir.path())
+        .env("EDITOR", dir.path().join("missing-editor"))
+        .args([
+            "add",
+            "--no-edit",
+            "--complete",
+            "--due",
+            "Monday 9am",
+            "Pick up groceries",
+        ])
+        .assert()
+        .success();
+
+    let mut conn = workingon::establish_connection_to(&dir.path().join("todos.sqlite3"));
+    let saved = workingon::get_todos(&mut conn);
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].title, "Pick up groceries");
+    assert!(saved[0].notes.is_empty());
+    assert!(saved[0].completed.is_some());
+    assert!(saved[0].due.is_some());
+    assert_eq!(
+        std::fs::read_to_string(edit_file).unwrap(),
+        "unfinished notes"
+    );
+}
+
+#[test]
 fn test_add_todo_without_title() {
     let tmp_dir = TempDir::new("workingon_test").expect("cannot make temp directory for test");
     // Set a mock editor to avoid interactive prompts
